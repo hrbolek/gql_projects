@@ -12,6 +12,8 @@ from src.DBDefinitions import (
     
 )
 
+import uuid
+
 # def createLoaders(asyncSessionMaker):
 
 #     def createLambda(loaderName, DBModel):
@@ -153,29 +155,63 @@ class LoaderMap(LoaderMapBase[BaseDBModel]):
     """
     BaseModel = BaseDBModel
 
-    ProjectDBModel: IDLoader[src.DBDefinitions.ProjectDBModel] = None
-    FinanceDBModel: IDLoader[src.DBDefinitions.FinanceDBModel] = None
-    ProjectTypeDBModel: IDLoader[src.DBDefinitions.ProjectTypeDBModel] = None
-    FinanceTypeDBModel: IDLoader[src.DBDefinitions.FinanceTypeDBModel] = None
-    ProjectDependencyDBModel: IDLoader[src.DBDefinitions.ProjectDependencyDBModel] = None
-    FinanceTransferDBModel: IDLoader[src.DBDefinitions.FinanceTransferDBModel] = None
+    ProjectDBModel: IDLoader[src.DBDefinitions.Domain_Projects.ProjectDBModel] = None
+    FinanceDBModel: IDLoader[src.DBDefinitions.Domain_Projects.FinanceDBModel] = None
+    ProjectTypeDBModel: IDLoader[src.DBDefinitions.Domain_Projects.ProjectTypeDBModel] = None
+    FinanceTypeDBModel: IDLoader[src.DBDefinitions.Domain_Projects.FinanceTypeDBModel] = None
+    ProjectDependencyDBModel: IDLoader[src.DBDefinitions.Domain_Projects.ProjectDependencyDBModel] = None
+    FinanceTransferDBModel: IDLoader[src.DBDefinitions.Domain_Projects.FinanceTransferDBModel] = None
     
     def __init__(self, session):
         super().__init__(session)
+        # uoishelpers uses a process-wide asyncio.Lock which breaks when the
+        # same process runs several event loops (pytest, TestClient, ...).
+        # Rebind every loader to a lock owned by this LoaderMap instance.
+        import asyncio
+        lock = asyncio.Lock()
+        for loader in self._all.values():
+            loader.asyncio_lock = lock
         self.ProjectDBModel = self.get(ProjectDBModel)
         self.FinanceDBModel = self.get(FinanceDBModel)
         self.ProjectTypeDBModel = self.get(ProjectTypeDBModel)
         self.FinanceTypeDBModel = self.get(FinanceTypeDBModel)
         self.ProjectDependencyDBModel = self.get(ProjectDependencyDBModel)
         self.FinanceTransferDBModel = self.get(FinanceTransferDBModel)
-        
-        # print(f"LoaderMap created with session: {session}")
+
+    def get_by_name(self, name: str):
+        return getattr(self, name)
+
+
+def getUserFromInfo(info):
+    context = info.context
+    result = context.get("user", None)
+    if result is None:
+        request = context.get("request", None)
+        assert request is not None, context
+        result = request.scope.get("user", None)
+
+    if result is None:
+        result = {"id": None}
+    else:
+        result = {**result, "id": uuid.UUID(result["id"])}
+    return result
+
 
 def createLoadersContext(session):
-    print(f"Creating loaders context with session: {session}")
+    """Create a ``{"loaders": LoaderMap}`` context.
+
+    ``session`` may be either an ``AsyncSession`` or an async session maker.
+    Tests commonly pass a session maker, while production passes a session.
+    """
+    if not hasattr(session, "identity_map") and callable(session):
+        session = session()
     return {
         "loaders": LoaderMap(session)
     }
 
+
 def getLoadersFromInfo(info) -> LoaderMap:
-    return info.context["loaders"]
+    context = info.context
+    loaders = context.get("loaders", None)
+    assert loaders is not None, "'loaders' key missing in context"
+    return loaders

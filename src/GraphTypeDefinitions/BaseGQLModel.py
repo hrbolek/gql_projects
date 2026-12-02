@@ -15,6 +15,7 @@ from strawberry.federation.schema_directive import schema_directive, Location
 from strawberry.directive import DirectiveLocation
 
 from ..Dataloaders import getLoadersFromInfo
+from .ApplicationInfo import ApplicationInfo
 
 def createUuid():
     return uuid6.uuid7()
@@ -34,7 +35,7 @@ class Relation:
     field: str = "id"
 
 @classmethod
-async def resolve_reference(cls, info: strawberry.types.Info, id: IDType, **otherData):
+async def resolve_reference(cls, info: ApplicationInfo, id: IDType, **otherData):
     _id = IDType(id) if isinstance(id, str) else id
     return None if id is None else cls(id=_id, **otherData)
 
@@ -48,7 +49,7 @@ class BaseGQLModel:
     DBModel: typing.ClassVar[type | None] = None
 
     @classmethod
-    def getLoader(cls, info: strawberry.types.Info):
+    def getLoader(cls, info: ApplicationInfo):
         if cls.DBModel is None:
             raise NotImplementedError(f"{cls.__name__}.DBModel is not defined")
 
@@ -71,7 +72,7 @@ class BaseGQLModel:
         return instance
 
     @classmethod
-    async def load_with_loader(cls, info: strawberry.types.Info, id: uuid.UUID):
+    async def load_with_loader(cls, info: ApplicationInfo, id: uuid.UUID):
         if id is None: return None
         _id = IDType(id) if isinstance(id, str) else id
         loader = cls.getLoader(info=info)
@@ -80,7 +81,7 @@ class BaseGQLModel:
         return cls(id=id) if db_row is None else cls.from_dataclass(db_row=db_row)
     
     @classmethod
-    async def resolve_reference(cls, info: strawberry.types.Info, id: uuid.UUID, **otherdata):
+    async def resolve_reference(cls, info: ApplicationInfo, id: uuid.UUID, **otherdata):
         return await cls.load_with_loader(info=info, id=id)
        
     id: IDType = strawberry.field(

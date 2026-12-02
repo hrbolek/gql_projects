@@ -2,7 +2,7 @@ import typing
 import uuid
 from uoishelpers.dataloaders.IDLoader import IDLoader
 
-from ...DBDefinitions.ProjectDBModel import ProjectDBModel
+from ...DBDefinitions import ProjectDBModel
 from ...DBDefinitions import FinanceDBModel
 from ..BaseService import BaseService, ServiceContext
 

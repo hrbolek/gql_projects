@@ -35,7 +35,7 @@ from uoishelpers.gqlpermissions.UserAccessControlExtension import UserAccessCont
 from uoishelpers.gqlpermissions.UserAbsoluteAccessControlExtension import UserAbsoluteAccessControlExtension
 
 from ..ApplicationInfo import ApplicationInfo
-from src.DBDefinitions.ProjectDBModel import ProjectDBModel
+from src.DBDefinitions import ProjectDBModel
 
 from src.GraphTypeDefinitions.BaseGQLModel import BaseGQLModel, IDType, Relation
 

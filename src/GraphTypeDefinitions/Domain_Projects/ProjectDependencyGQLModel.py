@@ -34,7 +34,7 @@ from uoishelpers.gqlpermissions.UserRoleProviderExtension import UserRoleProvide
 from uoishelpers.gqlpermissions.UserAccessControlExtension import UserAccessControlExtension
 from uoishelpers.gqlpermissions.UserAbsoluteAccessControlExtension import UserAbsoluteAccessControlExtension
 
-from src.DBDefinitions.ProjectDependencyDBModel import ProjectDependencyDBModel
+from src.DBDefinitions import ProjectDependencyDBModel
 
 from ..BaseGQLModel import BaseGQLModel, IDType, Relation
 from ..ApplicationInfo import ApplicationInfo

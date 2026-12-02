@@ -67,7 +67,25 @@ class ServiceContext:
     user: typing.Any = None
     ug_client: typing.Callable[..., typing.Awaitable[typing.Any]] = None
     request: typing.Any = None
+    session: typing.Any = None
 
     Services: ServiceRegistry = SERVICES
+
+    # uoishelpers helpers commonly expect info.context to behave like a dict
+    # with at least the key "loaders". Keeping these methods lets us pass a
+    # typed ServiceContext directly as Strawberry context.
+    @property
+    def context(self) -> "ServiceContext":
+        """``uoishelpers`` input models call ``info.context``; expose self."""
+        return self
+
+    def __getitem__(self, key: str) -> typing.Any:
+        return getattr(self, key)
+
+    def get(self, key: str, default: typing.Any = None) -> typing.Any:
+        return getattr(self, key, default)
+
+    def __contains__(self, key: str) -> bool:
+        return hasattr(self, key)
     
 
